@@ -14,6 +14,10 @@ jobs:
         ref: master
         token: ${{ secrets.WORKFLOW_DISPATCH_TOKEN }}
         use-marker-step: true
+        # The dispatch time comes from the response's Date header (whole
+        # seconds), and runs are looked up with created >= that time, so a
+        # run stamped a second earlier is never found. Look back a little.
+        lookup-tolerance: 10s
         workflow-name: run-tests-on-branch.yml
         payload: |
           { "client_branch": "${{  github.ref_name }}" }
@@ -28,6 +32,9 @@ jobs:
         token: ${{ secrets.WORKFLOW_DISPATCH_TOKEN }}
         run-id: ${{ steps.dispatch.outputs.run-id }}
         wait-interval: 30s
+        # A failing suite can take ~11 minutes (60s selector timeouts), so
+        # wait long enough to report its real conclusion.
+        wait-timeout: 20m
     - name: "Check workflow conclusion"
       run: |
         if [[ "success" != "${{ steps.wait.outputs.run-conclusion }}" ]]; then
